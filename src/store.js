@@ -1,8 +1,10 @@
 'use strict';
 /**
- * Data store — SQLite (built into Node 22, no extra install).
+ * Data store — SQLite.
  *
- *   data/unisched.db   (or DB_FILE)
+ *   Local (default):  data/unisched.db  (or DB_FILE) — SQLite built into Node 22.
+ *   Cloud:            Turso (hosted SQLite) when TURSO_DATABASE_URL is set — used on Render's
+ *                     free plan, whose own disk is wiped on every restart.
  *
  * Tables: institutions, instructors, users, semesters, weeks, settings, reset_tokens, secrets.
  * The app works on an in-memory copy; every change is written to SQLite in one transaction
@@ -14,7 +16,6 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { DatabaseSync } = require('node:sqlite');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const DB_FILE = process.env.DB_FILE || path.join(DATA_DIR, 'unisched.db');
@@ -22,7 +23,10 @@ const LEGACY_JSON = path.join(DATA_DIR, 'db.json');
 const BACKUP_DIR = path.join(path.dirname(DB_FILE), 'backups');
 const KEEP_BACKUPS = 14;
 
-let sql = null;
+const TURSO_URL = (process.env.TURSO_DATABASE_URL || '').trim();
+const TURSO_TOKEN = (process.env.TURSO_AUTH_TOKEN || '').trim();
+
+let backend = null;
 let db = null;
 let saved = new Map(); // "table|key" -> json last written
 let queue = Promise.resolve();
@@ -87,6 +91,79 @@ function normalize(d) {
   return out;
 }
 
+/* ── backends: both speak plain SQL; local is synchronous node:sqlite, Turso is HTTP ── */
+
+function localBackend() {
+  const { DatabaseSync } = require('node:sqlite');
+  let sql = null;
+  return {
+    kind: 'sqlite',
+    async init() {
+      fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
+      sql = new DatabaseSync(DB_FILE);
+      sql.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON;');
+      for (const [t, cols] of Object.entries(TABLES)) sql.exec(`CREATE TABLE IF NOT EXISTS ${t} (${cols})`);
+    },
+    async all(q) { return sql.prepare(q).all(); },
+    async run(stmts) {
+      sql.exec('BEGIN');
+      try {
+        for (const s of stmts) sql.prepare(s.sql).run(...s.args);
+        sql.exec('COMMIT');
+      } catch (e) {
+        sql.exec('ROLLBACK');
+        throw e;
+      }
+    },
+    backup() {
+      try {
+        fs.mkdirSync(BACKUP_DIR, { recursive: true });
+        const day = new Date().toISOString().slice(0, 10);
+        const target = path.join(BACKUP_DIR, `unisched-${day}.db`);
+        if (fs.existsSync(target)) return;
+        sql.exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`);
+        const files = fs.readdirSync(BACKUP_DIR).filter(f => /^unisched-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort();
+        for (const f of files.slice(0, Math.max(0, files.length - KEEP_BACKUPS))) fs.unlinkSync(path.join(BACKUP_DIR, f));
+      } catch (e) {
+        console.warn('[store] backup skipped:', e.message);
+      }
+    },
+    info() {
+      let size = 0;
+      try { size = fs.statSync(DB_FILE).size; } catch { /* new */ }
+      let backups = [];
+      try { backups = fs.readdirSync(BACKUP_DIR).filter(f => f.endsWith('.db')).sort().reverse(); } catch { /* none */ }
+      return { engine: 'sqlite', file: path.relative(path.join(__dirname, '..'), DB_FILE), size, backups: backups.slice(0, 5), backupCount: backups.length };
+    },
+  };
+}
+
+/** Turso client. A file: URL uses the full client (tests); anything else uses the fetch-only client (no native code). */
+function tursoClient(url, authToken) {
+  const mod = url.startsWith('file:') ? require('@libsql/client') : require('@libsql/client/web');
+  return mod.createClient({ url, authToken: authToken || undefined });
+}
+
+function tursoBackend(url, token) {
+  let client = null;
+  const host = url.replace(/^[a-z]+:\/\//, '').split(/[/?]/)[0];
+  return {
+    kind: 'turso',
+    async init() {
+      client = tursoClient(url, token);
+      await client.batch(Object.entries(TABLES).map(([t, cols]) => `CREATE TABLE IF NOT EXISTS ${t} (${cols})`), 'write');
+    },
+    async all(q) { return (await client.execute(q)).rows; },
+    async run(stmts) {
+      // one batch = one transaction; split very large saves so a request stays small
+      const CHUNK = 40;
+      for (let i = 0; i < stmts.length; i += CHUNK) await client.batch(stmts.slice(i, i + CHUNK), 'write');
+    },
+    backup() { /* Turso keeps its own restore points; use "Download backup" for a copy you own */ },
+    info() { return { engine: 'turso', file: host, size: null, backups: [], backupCount: 0 }; },
+  };
+}
+
 /* ── SQLite ⇄ document ── */
 
 function rowsOf(d) {
@@ -107,98 +184,89 @@ function rowsOf(d) {
   return rows;
 }
 
-function readAll() {
+async function readAll(be) {
   const d = emptyDb();
-  d.institutions = sql.prepare('SELECT data FROM institutions').all().map(r => JSON.parse(r.data));
-  d.instructors = sql.prepare('SELECT data FROM instructors').all().map(r => JSON.parse(r.data));
-  d.users = sql.prepare('SELECT data FROM users').all().map(r => JSON.parse(r.data));
-  d.semesters = sql.prepare('SELECT data FROM semesters').all().map(r => ({ ...JSON.parse(r.data), weeks: {} }));
-  for (const r of sql.prepare('SELECT semester_id, week_no, data FROM weeks').all()) {
+  const json = async (q) => (await be.all(q)).map(r => JSON.parse(r.data));
+  d.institutions = await json('SELECT data FROM institutions');
+  d.instructors = await json('SELECT data FROM instructors');
+  d.users = await json('SELECT data FROM users');
+  d.semesters = (await json('SELECT data FROM semesters')).map(s => ({ ...s, weeks: {} }));
+  for (const r of await be.all('SELECT semester_id, week_no, data FROM weeks')) {
     const s = d.semesters.find(x => x.id === r.semester_id);
-    if (s) s.weeks[r.week_no] = JSON.parse(r.data);
+    if (s) s.weeks[Number(r.week_no)] = JSON.parse(r.data);
   }
   d.settings = {};
-  for (const r of sql.prepare('SELECT key, value FROM settings').all()) {
+  for (const r of await be.all('SELECT key, value FROM settings')) {
     if (r.key === '__secrets') d.secrets = JSON.parse(r.value);
     else if (r.key === '__version') d.version = JSON.parse(r.value);
     else d.settings[r.key] = JSON.parse(r.value);
   }
-  d.resetTokens = sql.prepare('SELECT data FROM reset_tokens').all().map(r => JSON.parse(r.data));
+  d.resetTokens = await json('SELECT data FROM reset_tokens');
   return d;
 }
 
-function writeChanges() {
-  const now = rowsOf(db);
-  const changes = [];
-  for (const [k, r] of now) if (saved.get(k) !== r.json) changes.push(['put', r]);
-  for (const k of saved.keys()) if (!now.has(k)) { const [table, key] = [k.slice(0, k.indexOf('|')), k.slice(k.indexOf('|') + 1)]; changes.push(['del', { table, key }]); }
-  if (!changes.length) return 0;
-  sql.exec('BEGIN');
-  try {
-    for (const [op, r] of changes) {
-      if (r.table === 'weeks') {
-        const [sid, n] = r.key.split('#');
-        if (op === 'put') sql.prepare('INSERT INTO weeks (semester_id, week_no, data) VALUES (?, ?, ?) ON CONFLICT(semester_id, week_no) DO UPDATE SET data = excluded.data').run(sid, Number(n), r.json);
-        else sql.prepare('DELETE FROM weeks WHERE semester_id = ? AND week_no = ?').run(sid, Number(n));
-      } else if (r.table === 'settings') {
-        if (op === 'put') sql.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(r.key, r.json);
-        else sql.prepare('DELETE FROM settings WHERE key = ?').run(r.key);
-      } else {
-        const keyCol = r.table === 'reset_tokens' ? 'hash' : 'id';
-        if (op === 'put') sql.prepare(`INSERT INTO ${r.table} (${keyCol}, data) VALUES (?, ?) ON CONFLICT(${keyCol}) DO UPDATE SET data = excluded.data`).run(r.key, r.json);
-        else sql.prepare(`DELETE FROM ${r.table} WHERE ${keyCol} = ?`).run(r.key);
-      }
-    }
-    sql.exec('COMMIT');
-  } catch (e) {
-    sql.exec('ROLLBACK');
-    throw e;
+function statement(op, r) {
+  if (r.table === 'weeks') {
+    const [sid, n] = r.key.split('#');
+    return op === 'put'
+      ? { sql: 'INSERT INTO weeks (semester_id, week_no, data) VALUES (?, ?, ?) ON CONFLICT(semester_id, week_no) DO UPDATE SET data = excluded.data', args: [sid, Number(n), r.json] }
+      : { sql: 'DELETE FROM weeks WHERE semester_id = ? AND week_no = ?', args: [sid, Number(n)] };
   }
-  saved = new Map([...now].map(([k, r]) => [k, r.json]));
-  return changes.length;
+  if (r.table === 'settings') {
+    return op === 'put'
+      ? { sql: 'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', args: [r.key, r.json] }
+      : { sql: 'DELETE FROM settings WHERE key = ?', args: [r.key] };
+  }
+  const keyCol = r.table === 'reset_tokens' ? 'hash' : 'id';
+  return op === 'put'
+    ? { sql: `INSERT INTO ${r.table} (${keyCol}, data) VALUES (?, ?) ON CONFLICT(${keyCol}) DO UPDATE SET data = excluded.data`, args: [r.key, r.json] }
+    : { sql: `DELETE FROM ${r.table} WHERE ${keyCol} = ?`, args: [r.key] };
 }
 
-/* ── daily backup ── */
-
-function dailyBackup() {
-  try {
-    fs.mkdirSync(BACKUP_DIR, { recursive: true });
-    const day = new Date().toISOString().slice(0, 10);
-    const target = path.join(BACKUP_DIR, `unisched-${day}.db`);
-    if (fs.existsSync(target)) return;
-    sql.exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`);
-    const files = fs.readdirSync(BACKUP_DIR).filter(f => /^unisched-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort();
-    for (const f of files.slice(0, Math.max(0, files.length - KEEP_BACKUPS))) fs.unlinkSync(path.join(BACKUP_DIR, f));
-  } catch (e) {
-    console.warn('[store] backup skipped:', e.message);
+/** Write only the rows that changed since the last save. If the save fails nothing is marked saved, so the next save retries. */
+async function writeChanges() {
+  const now = rowsOf(db);
+  const stmts = [];
+  for (const [k, r] of now) if (saved.get(k) !== r.json) stmts.push(statement('put', r));
+  for (const k of saved.keys()) {
+    if (!now.has(k)) { const i = k.indexOf('|'); stmts.push(statement('del', { table: k.slice(0, i), key: k.slice(i + 1) })); }
   }
+  if (!stmts.length) return 0;
+  await backend.run(stmts);
+  saved = new Map([...now].map(([k, r]) => [k, r.json]));
+  return stmts.length;
 }
 
 /* ── public API ── */
 
 async function load() {
-  fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
-  sql = new DatabaseSync(DB_FILE);
-  sql.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON;');
-  for (const [t, cols] of Object.entries(TABLES)) sql.exec(`CREATE TABLE IF NOT EXISTS ${t} (${cols})`);
-  const isEmpty = sql.prepare('SELECT COUNT(*) AS n FROM settings').get().n === 0 && sql.prepare('SELECT COUNT(*) AS n FROM semesters').get().n === 0;
+  backend = TURSO_URL ? tursoBackend(TURSO_URL, TURSO_TOKEN) : localBackend();
+  try {
+    await backend.init();
+  } catch (e) {
+    if (backend.kind === 'turso') throw new Error(`Could not connect to Turso (${e.message}). Check TURSO_DATABASE_URL and TURSO_AUTH_TOKEN.`);
+    throw e;
+  }
+  const count = async (t) => Number((await backend.all(`SELECT COUNT(*) AS n FROM ${t}`))[0].n);
+  const isEmpty = (await count('settings')) === 0 && (await count('semesters')) === 0;
   if (isEmpty && fs.existsSync(LEGACY_JSON)) {
     db = normalize(JSON.parse(fs.readFileSync(LEGACY_JSON, 'utf8')));
     saved = new Map();
-    writeChanges();
+    await writeChanges();
     fs.renameSync(LEGACY_JSON, LEGACY_JSON + '.imported');
-    console.log(`[store] imported ${LEGACY_JSON} into SQLite (old file renamed to db.json.imported)`);
+    console.log(`[store] imported ${LEGACY_JSON} (old file renamed to db.json.imported)`);
   } else if (isEmpty) {
     db = normalize(emptyDb());
     saved = new Map();
-    writeChanges();
+    await writeChanges();
   } else {
-    db = normalize(readAll());
-    saved = new Map([...rowsOf(readAll())].map(([k, r]) => [k, r.json]));
-    writeChanges(); // store anything normalize() upgraded
+    const raw = await readAll(backend);
+    saved = new Map([...rowsOf(raw)].map(([k, r]) => [k, r.json]));
+    db = normalize(raw);
+    await writeChanges(); // store anything normalize() upgraded
   }
-  dailyBackup();
-  setInterval(dailyBackup, 6 * 3600e3).unref();
+  backend.backup();
+  setInterval(() => backend.backup(), 6 * 3600e3).unref();
   return db;
 }
 
@@ -211,7 +279,7 @@ function get() {
 function mutate(fn) {
   const job = queue.then(async () => {
     const result = await fn(db);
-    writeChanges();
+    await writeChanges();
     return result;
   });
   queue = job.catch(() => {});
@@ -228,11 +296,7 @@ function exportJson() {
 }
 
 function info() {
-  let size = 0;
-  try { size = fs.statSync(DB_FILE).size; } catch { /* new */ }
-  let backups = [];
-  try { backups = fs.readdirSync(BACKUP_DIR).filter(f => f.endsWith('.db')).sort().reverse(); } catch { /* none */ }
-  return { engine: 'sqlite', file: path.relative(path.join(__dirname, '..'), DB_FILE), size, backups: backups.slice(0, 5), backupCount: backups.length };
+  return backend ? backend.info() : { engine: TURSO_URL ? 'turso' : 'sqlite', file: '', size: null, backups: [], backupCount: 0 };
 }
 
-module.exports = { load, get, mutate, exportJson, info, defaultInstitution, DB_FILE };
+module.exports = { load, get, mutate, exportJson, info, defaultInstitution, DB_FILE, TABLES, tursoClient };

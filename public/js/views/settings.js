@@ -24,7 +24,9 @@ export function render(host, ctx) {
   </div>
   <div class="card"><h2>Services</h2>
     <table class="t">
-      <tr><td style="width:160px">Database</td><td><span class="chip ok">SQLite</span> <span class="small muted">${esc(svc.db.file)} · ${(svc.db.size / 1024).toFixed(0)} KB · a copy is saved every day in data/backups (last 14 kept${svc.db.backups.length ? ', latest ' + esc(svc.db.backups[0].replace('unisched-', '').replace('.db', '')) : ''})</span>
+      <tr><td style="width:160px">Database</td><td>${svc.db.engine === 'turso'
+          ? `<span class="chip ok">Turso (cloud SQLite)</span> <span class="small muted">${esc(svc.db.file)} · saved online, safe across restarts · download a backup now and then</span>`
+          : `<span class="chip ok">SQLite</span> <span class="small muted">${esc(svc.db.file)} · ${(svc.db.size / 1024).toFixed(0)} KB · a copy is saved every day in data/backups (last 14 kept${svc.db.backups.length ? ', latest ' + esc(svc.db.backups[0].replace('unisched-', '').replace('.db', '')) : ''})</span>`}
         <div class="row" style="margin-top:8px"><button class="btn sm" data-action="backup">Download backup (JSON)</button><span class="small muted">Keep this file somewhere safe, e.g. Google Drive.</span></div></td></tr>
       <tr><td>Email</td><td>${svc.email ? `<span class="chip ok">${esc(svc.email)}</span>` : '<span class="chip warn">Not set up</span> Add BREVO_API_KEY (or RESEND_API_KEY) and MAIL_FROM. Gmail SMTP does not work on Render\'s free plan.'}
         <div class="row" style="margin-top:8px"><input id="testto" type="email" placeholder="send a test to…" value="${esc(me.email)}" style="width:240px"><button class="btn sm" data-action="testEmail" ${svc.email ? '' : 'disabled'}>Send test email</button></div></td></tr>

@@ -57,6 +57,18 @@ It replaces all program files (old files are removed), keeps `data\` and `.env`,
 
 The database lives in `~/unisched-data/unisched.db` on the server, with daily copies in `~/unisched-data/backups`.
 
+## Free hosting: Render + Turso
+
+Render's free plan wipes its disk on every restart, so on Render the data is kept in **Turso** (free hosted SQLite, no card).
+When `TURSO_DATABASE_URL` is set the app uses Turso; without it, it uses `data/unisched.db` as before.
+
+1. Turso: create a database and copy its URL (`libsql://...turso.io`) and a token.
+2. On your PC, put both in `.env` and run `npm run turso:import` once to copy your data up (your local file is not changed). Then comment them out again so your PC keeps its own file.
+3. Render: New → Blueprint → pick the GitHub repo (it reads `render.yaml`) and fill in the asked values.
+4. Optional: a free pinger (e.g. cron-job.org) opening `https://<app>.onrender.com/api/health` every 10 minutes keeps it awake.
+
+Limits of the free plan: sleeps after 15 min without visits (~1 min to wake), small CPU (generation is slower — `ENGINE_TIME_MS=20000` is set), SMTP blocked (use Brevo).
+
 ## Where to run it (SQLite needs a disk that is kept)
 
 | Option | Cost | Notes |
@@ -64,7 +76,8 @@ The database lives in `~/unisched-data/unisched.db` on the server, with daily co
 | Your computer / a college PC | Free | Simplest. Others on the same Wi-Fi/LAN open `http://<that-PC's-IP>:3000`. The PC must be on. |
 | Oracle Cloud "Always Free" VM | Free | A small Linux server that stays on, with its own disk. Needs some setup (Node, a domain or IP). |
 | Railway (with a volume) | ~US$5/month | Easy deploy from GitHub; add a Volume and set `DB_FILE` to a path on it. |
-| Render (Starter + disk) | ~US$7/month + disk | Use `render.yaml`; it mounts a disk at `/var/data`. **Not the free plan** — its disk is wiped on restart. |
+| Render free + Turso | Free | See above. Sleeps when idle. |
+| Render (Starter + disk) | ~US$7/month + disk | No sleep; add a disk at `/var/data`, set `DB_FILE=/var/data/unisched.db`, and remove the Turso values. |
 | A VPS (Hostinger, DigitalOcean, AWS Lightsail) | ~₹400–800/month | Full control; run with `npm start` behind a process manager (pm2). |
 
 Whatever you choose, keep the `data` folder (or the `DB_FILE` path) on persistent storage and download a backup now and then.

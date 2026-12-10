@@ -61,7 +61,7 @@ function weekNo(req) {
 
 /* ───────── public ───────── */
 
-app.get('/api/health', (_req, res) => res.json({ ok: true, version: '5.5.0', storage: 'sqlite' }));
+app.get('/api/health', (_req, res) => res.json({ ok: true, version: '5.6.0', storage: store.info().engine }));
 
 app.post('/api/auth/login', auth.rateLimit(10, 15 * 60e3), wrap(async (req, res) => {
   const username = V.str(req.body.username, 80).toLowerCase();
@@ -143,7 +143,7 @@ function bootstrap(req) {
     settings: db.settings,
     admins: db.users.filter(u => u.role === 'admin').map(auth.publicUser),
     engine: { defaultRules: engine.DEFAULT_RULES, ruleLabels: engine.RULE_LABELS, dayKeys: engine.DAY_KEYS, dayNames: engine.DAY_NAMES },
-    services: { email: notify.emailProvider(), whatsapp: notify.whatsappConfigured(), storage: 'sqlite', db: store.info() },
+    services: { email: notify.emailProvider(), whatsapp: notify.whatsappConfigured(), storage: store.info().engine, db: store.info() },
   };
 }
 
@@ -551,6 +551,6 @@ store.load()
   .then(ensureAdmin)
   .then(() => {
     if (!process.env.SESSION_SECRET) console.warn('[auth] SESSION_SECRET is not set; using a generated secret stored with the data.');
-    app.listen(PORT, () => console.log(`UniSched v5.5 running on http://localhost:${PORT}  (database: ${store.info().file})`));
+    app.listen(PORT, () => console.log(`UniSched v5.6 running on http://localhost:${PORT}  (database: ${store.info().file})`));
   })
   .catch(e => { console.error('Failed to start:', e); process.exit(1); });
