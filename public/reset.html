@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set a new password — UniSched</title>
+  <script src="/js/theme.js"></script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="auth">
+    <div class="card">
+      <h1>Set a new password</h1>
+      <form id="reset">
+        <label class="f">New password (at least 8 characters)<input name="pw1" type="password" autocomplete="new-password" required minlength="8"></label>
+        <label class="f">Repeat new password<input name="pw2" type="password" autocomplete="new-password" required minlength="8"></label>
+        <div id="msg" class="alert hidden"></div>
+        <button class="btn primary" type="submit">Save password</button>
+        <a href="/login.html" class="small">Back to sign in</a>
+      </form>
+    </div>
+  </div>
+  <script type="module" src="/js/reset.js"></script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in — UniSched</title>
+  <script src="/js/theme.js"></script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="auth">
+    <div class="card">
+      <h1><span class="logo">U</span>UniSched</h1>
+      <p class="muted" style="margin:4px 0 0">Academic timetable planner</p>
+      <form id="login" autocomplete="on">
+        <label class="f">Username<input name="username" autocomplete="username" required></label>
+        <label class="f">Password<input name="password" type="password" autocomplete="current-password" required></label>
+        <div id="err" class="alert bad hidden"></div>
+        <button class="btn primary" type="submit">Sign in</button>
+        <a href="#" id="forgotLink" class="small">Forgot password?</a>
+      </form>
+      <form id="forgot" class="hidden">
+        <p class="small muted" style="margin:0">Enter the email on your admin account. We will send you a link to set a new password.</p>
+        <label class="f">Email<input name="email" type="email" required></label>
+        <div id="fmsg" class="alert hidden"></div>
+        <button class="btn primary" type="submit">Send reset link</button>
+        <a href="#" id="backLink" class="small">Back to sign in</a>
+      </form>
+    </div>
+  </div>
+  <script type="module" src="/js/login.js"></script>
+</body>
+</html>

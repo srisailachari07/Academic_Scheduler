@@ -1,0 +1,500 @@
+{
+  "version": 2,
+  "institutions": [
+    {
+      "id": "col_e5ebc65a46",
+      "name": "NIAT x S-VYASA (Bangalore)",
+      "slots": [
+        {
+          "id": "P1",
+          "kind": "class",
+          "label": "P1",
+          "start": "09:00",
+          "end": "09:50"
+        },
+        {
+          "id": "P2",
+          "kind": "class",
+          "label": "P2",
+          "start": "09:50",
+          "end": "10:40"
+        },
+        {
+          "id": "SB1",
+          "kind": "break",
+          "label": "Short break",
+          "start": "10:40",
+          "end": "10:50",
+          "rest": false
+        },
+        {
+          "id": "P3",
+          "kind": "class",
+          "label": "P3",
+          "start": "10:50",
+          "end": "11:40"
+        },
+        {
+          "id": "P4",
+          "kind": "class",
+          "label": "P4",
+          "start": "11:40",
+          "end": "12:30"
+        },
+        {
+          "id": "LB",
+          "kind": "break",
+          "label": "Lunch",
+          "start": "12:30",
+          "end": "13:10",
+          "rest": true
+        },
+        {
+          "id": "P5",
+          "kind": "class",
+          "label": "P5",
+          "start": "13:10",
+          "end": "14:00"
+        },
+        {
+          "id": "P6",
+          "kind": "class",
+          "label": "P6",
+          "start": "14:00",
+          "end": "14:50"
+        },
+        {
+          "id": "SB2",
+          "kind": "break",
+          "label": "Short break",
+          "start": "14:50",
+          "end": "15:00",
+          "rest": false
+        },
+        {
+          "id": "P7",
+          "kind": "class",
+          "label": "P7",
+          "start": "15:00",
+          "end": "15:50"
+        },
+        {
+          "id": "P8",
+          "kind": "class",
+          "label": "P8",
+          "start": "15:50",
+          "end": "16:40"
+        }
+      ],
+      "days": [
+        {
+          "key": "Mon",
+          "mode": "working"
+        },
+        {
+          "key": "Tue",
+          "mode": "working"
+        },
+        {
+          "key": "Wed",
+          "mode": "working"
+        },
+        {
+          "key": "Thu",
+          "mode": "working"
+        },
+        {
+          "key": "Fri",
+          "mode": "working"
+        },
+        {
+          "key": "Sat",
+          "mode": "makeup",
+          "classLimit": 4
+        },
+        {
+          "key": "Sun",
+          "mode": "off"
+        }
+      ]
+    }
+  ],
+  "instructors": [
+    {
+      "id": "ins_7f6b91efaa",
+      "name": "PALLAVI B",
+      "email": "",
+      "phone": "",
+      "unavailable": [],
+      "leaves": []
+    },
+    {
+      "id": "ins_e93b997ad5",
+      "name": "DILEEP KUMAR",
+      "email": "",
+      "phone": "",
+      "unavailable": [],
+      "leaves": []
+    },
+    {
+      "id": "ins_e5f4df2949",
+      "name": "SATYA APARNA",
+      "email": "",
+      "phone": "",
+      "unavailable": [],
+      "leaves": []
+    },
+    {
+      "id": "ins_1930370c14",
+      "name": "SRISAILACHARI",
+      "email": "",
+      "phone": "",
+      "unavailable": [],
+      "leaves": []
+    },
+    {
+      "id": "ins_40b737292c",
+      "name": "FEBI MARIAM JOHN",
+      "email": "",
+      "phone": "",
+      "unavailable": [],
+      "leaves": []
+    },
+    {
+      "id": "ins_9412c6c594",
+      "name": "SUSHMITHA AMARNATH",
+      "email": "",
+      "phone": "",
+      "unavailable": [],
+      "leaves": []
+    }
+  ],
+  "users": [],
+  "semesters": [
+    {
+      "id": "sem_15a3408f19",
+      "name": "Y1-S2-2026",
+      "institutionId": "col_e5ebc65a46",
+      "startDate": "2026-12-14",
+      "endDate": "",
+      "weeksCount": 16,
+      "sections": [
+        {
+          "id": "sec_c913f24bad",
+          "name": "Section-1"
+        },
+        {
+          "id": "sec_443316896d",
+          "name": "Section-2"
+        },
+        {
+          "id": "sec_5767d058e9",
+          "name": "Section-3"
+        }
+      ],
+      "subjects": [
+        {
+          "id": "sub_69d7aacdb6",
+          "code": "BTNX221",
+          "name": "Data Structures Using C++",
+          "color": "#b91c1c",
+          "lecturesPerWeek": 4,
+          "practicePerWeek": 3,
+          "practiceLen": 1,
+          "lectureInstructorId": "ins_e5f4df2949",
+          "practiceInstructorId": null,
+          "overrides": {},
+          "practiceCode": "BTNX222",
+          "practiceName": "Data Structures Using C++ Laboratory"
+        },
+        {
+          "id": "sub_94ab2385f3",
+          "code": "BTNX231",
+          "name": "Frontend Full Stack Development",
+          "color": "#ffadad",
+          "lecturesPerWeek": 3,
+          "practicePerWeek": 2,
+          "practiceLen": 1,
+          "lectureInstructorId": "ins_7f6b91efaa",
+          "practiceInstructorId": null,
+          "overrides": {},
+          "practiceCode": "BTNX232",
+          "practiceName": "Frontend Full Stack Development Laboratory"
+        },
+        {
+          "id": "sub_5fb799acd1",
+          "code": "BTNX233",
+          "name": "Database Systems",
+          "color": "#48cae4",
+          "lecturesPerWeek": 2,
+          "practicePerWeek": 2,
+          "practiceLen": 1,
+          "lectureInstructorId": "ins_7f6b91efaa",
+          "practiceInstructorId": null,
+          "overrides": {},
+          "practiceCode": "BTNX234",
+          "practiceName": "Database Systems Laboratory"
+        },
+        {
+          "id": "sub_1ab1a76410",
+          "code": "BTNX223",
+          "name": "Building LLM Applications",
+          "color": "#818cf8",
+          "lecturesPerWeek": 3,
+          "practicePerWeek": 0,
+          "practiceLen": 1,
+          "lectureInstructorId": "ins_9412c6c594",
+          "practiceInstructorId": null,
+          "overrides": {}
+        },
+        {
+          "id": "sub_798a026bc6",
+          "code": "BTNX212",
+          "name": "Mathematics 2",
+          "color": "#d946ef",
+          "lecturesPerWeek": 3,
+          "practicePerWeek": 2,
+          "practiceLen": 1,
+          "lectureInstructorId": "ins_e93b997ad5",
+          "practiceInstructorId": null,
+          "overrides": {},
+          "practiceCode": "MATH_2P",
+          "practiceName": "Mathematics 2"
+        },
+        {
+          "id": "sub_446f94d801",
+          "code": "BTNX211",
+          "name": "English Advanced",
+          "color": "#f97316",
+          "lecturesPerWeek": 2,
+          "practicePerWeek": 1,
+          "practiceLen": 1,
+          "lectureInstructorId": "ins_40b737292c",
+          "practiceInstructorId": null,
+          "overrides": {},
+          "practiceCode": "ENG_2P",
+          "practiceName": "English Advanced"
+        }
+      ],
+      "fixedEvents": [
+        {
+          "id": "fix_4ab7c4bf6f",
+          "label": "Module Quiz",
+          "color": "#74c0fc",
+          "day": "Mon",
+          "periodId": "P7",
+          "sectionIds": [],
+          "instructorId": null
+        },
+        {
+          "id": "fix_8c6df9b2d6",
+          "label": "Module Quiz",
+          "color": "#74c0fc",
+          "day": "Tue",
+          "periodId": "P7",
+          "sectionIds": [],
+          "instructorId": null
+        },
+        {
+          "id": "fix_4a85c64432",
+          "label": "Module Quiz",
+          "color": "#74c0fc",
+          "day": "Wed",
+          "periodId": "P7",
+          "sectionIds": [],
+          "instructorId": null
+        },
+        {
+          "id": "fix_1927fe7e69",
+          "label": "Module Quiz",
+          "color": "#74c0fc",
+          "day": "Thu",
+          "periodId": "P7",
+          "sectionIds": [],
+          "instructorId": null
+        },
+        {
+          "id": "fix_99d1de28f5",
+          "label": "Module Quiz",
+          "color": "#74c0fc",
+          "day": "Fri",
+          "periodId": "P7",
+          "sectionIds": [],
+          "instructorId": null
+        },
+        {
+          "id": "fix_73f35eea96",
+          "label": "Application of yoga in mind body management YOGA201",
+          "color": "#f8a5c2",
+          "day": "Mon",
+          "periodId": "P3",
+          "sectionIds": [
+            "sec_c913f24bad"
+          ],
+          "instructorId": null
+        },
+        {
+          "id": "fix_cd4263924e",
+          "label": "Application of yoga in mind body management YOGA201",
+          "color": "#f8a5c2",
+          "day": "Mon",
+          "periodId": "P5",
+          "sectionIds": [
+            "sec_443316896d"
+          ],
+          "instructorId": null
+        },
+        {
+          "id": "fix_32daf5120d",
+          "label": "Application of yoga in mind body management YOGA201",
+          "color": "#f8a5c2",
+          "day": "Tue",
+          "periodId": "P3",
+          "sectionIds": [
+            "sec_5767d058e9"
+          ],
+          "instructorId": null
+        },
+        {
+          "id": "fix_c20c531897",
+          "label": "COIN201",
+          "color": "#748ffc",
+          "day": "Thu",
+          "periodId": "P2",
+          "sectionIds": [
+            "sec_c913f24bad"
+          ],
+          "instructorId": null
+        },
+        {
+          "id": "fix_c663a83df0",
+          "label": "COIN201",
+          "color": "#748ffc",
+          "day": "Mon",
+          "periodId": "P2",
+          "sectionIds": [
+            "sec_443316896d"
+          ],
+          "instructorId": null
+        },
+        {
+          "id": "fix_622395eee4",
+          "label": "COIN201",
+          "color": "#748ffc",
+          "day": "Tue",
+          "periodId": "P2",
+          "sectionIds": [
+            "sec_5767d058e9"
+          ],
+          "instructorId": null
+        },
+        {
+          "id": "fix_33e48982a9",
+          "label": "Sports",
+          "color": "#69db7c",
+          "day": "Wed",
+          "periodId": "P8",
+          "sectionIds": [
+            "sec_c913f24bad"
+          ],
+          "instructorId": null
+        },
+        {
+          "id": "fix_0591d2d38f",
+          "label": "Sports",
+          "color": "#69db7c",
+          "day": "Thu",
+          "periodId": "P8",
+          "sectionIds": [
+            "sec_443316896d"
+          ],
+          "instructorId": null
+        },
+        {
+          "id": "fix_3f4bdb5450",
+          "label": "Sports",
+          "color": "#69db7c",
+          "day": "Fri",
+          "periodId": "P8",
+          "sectionIds": [
+            "sec_5767d058e9"
+          ],
+          "instructorId": null
+        },
+        {
+          "id": "fix_012817df76",
+          "label": "Library",
+          "color": "#ff922b",
+          "day": "Fri",
+          "periodId": "P8",
+          "sectionIds": [
+            "sec_c913f24bad"
+          ],
+          "instructorId": null
+        },
+        {
+          "id": "fix_3a501dc2d4",
+          "label": "Library",
+          "color": "#ff922b",
+          "day": "Tue",
+          "periodId": "P8",
+          "sectionIds": [
+            "sec_443316896d"
+          ],
+          "instructorId": null
+        },
+        {
+          "id": "fix_ea2b9070d1",
+          "label": "Library",
+          "color": "#ff922b",
+          "day": "Thu",
+          "periodId": "P8",
+          "sectionIds": [
+            "sec_5767d058e9"
+          ],
+          "instructorId": null
+        },
+        {
+          "id": "fix_6a1767c8e5",
+          "label": "Mentoring",
+          "color": "#ffd43b",
+          "day": "Mon",
+          "periodId": "P5",
+          "sectionIds": [
+            "sec_c913f24bad"
+          ],
+          "instructorId": null
+        },
+        {
+          "id": "fix_07e911a09f",
+          "label": "Mentoring",
+          "color": "#ffd43b",
+          "day": "Wed",
+          "periodId": "P5",
+          "sectionIds": [
+            "sec_443316896d"
+          ],
+          "instructorId": null
+        },
+        {
+          "id": "fix_de86305e5a",
+          "label": "Mentoring",
+          "color": "#ffd43b",
+          "day": "Fri",
+          "periodId": "P5",
+          "sectionIds": [
+            "sec_5767d058e9"
+          ],
+          "instructorId": null
+        }
+      ],
+      "holidays": [],
+      "rules": {},
+      "weeks": {}
+    }
+  ],
+  "settings": {
+    "activeSemesterId": "sem_15a3408f19"
+  },
+  "resetTokens": []
+}
