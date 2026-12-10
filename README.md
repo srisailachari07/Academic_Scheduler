@@ -48,6 +48,15 @@ Upgrading from an older version: on first start, `data/db.json` is imported into
 
 It replaces all program files (old files are removed), keeps `data\` and `.env`, backs up the database first, installs new packages and deletes the downloaded zip.
 
+## Deploy on Oracle Cloud (Always Free)
+
+1. Create an Always Free Ubuntu VM, add ingress rules for TCP 80 and 443 in its security list, and SSH in.
+2. `git clone https://github.com/<you>/Academic_Scheduler.git unisched && cd unisched`
+3. `bash scripts/oracle-setup.sh` (or `bash scripts/oracle-setup.sh yourname.duckdns.org` for HTTPS)
+4. Later updates: push to GitHub, then on the server `bash scripts/oracle-update.sh`.
+
+The database lives in `~/unisched-data/unisched.db` on the server, with daily copies in `~/unisched-data/backups`.
+
 ## Where to run it (SQLite needs a disk that is kept)
 
 | Option | Cost | Notes |
